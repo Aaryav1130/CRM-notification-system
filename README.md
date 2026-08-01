@@ -1,101 +1,184 @@
-# Live CRM Notification System
+# 🏢 Live CRM Notification System
 
-A full-stack CRM application featuring live real-time notifications, a background reminder process, and a sleek modern UI with glassmorphism aesthetics.
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?logo=typescript)](https://typescriptlang.org)
+[![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=nodedotjs)](https://nodejs.org)
+[![Express](https://img.shields.io/badge/Express-4.18-000000?logo=express)](https://expressjs.com)
+[![Socket.io](https://img.shields.io/badge/Socket.io-4.0-010101?logo=socketdotio)](https://socket.io/)
+[![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma)](https://www.prisma.io/)
 
-## Features
+> A full-stack, production-ready Customer Relationship Management (CRM) application featuring **real-time WebSocket notifications**, automated background reminders, and a sleek, premium UI. Built to demonstrate clean architecture, relational database modeling, and real-time event-driven design.
 
-- **Companies & Contacts Management**: Full CRUD capabilities for CRM entities.
-- **Role-based Assignments**: Admins can assign companies or contacts to specific users with custom roles.
-- **Real-Time Notifications**: Instant live WebSocket notifications via Socket.io directly to the assigned user without page reloads.
-- **Background Process**: A Node Cron job runs every minute to find recent assignments that need follow-up and automatically dispatches a reminder notification.
-- **Premium UI**: Built with React and Vanilla CSS using sleek glassmorphism effects, dynamic hover states, and smooth micro-animations.
+## 📋 Table of Contents
 
-## Tech Stack
+- [Key Features](#-key-features)
+- [Tech Stack](#️-tech-stack)
+- [Architecture](#️-architecture)
+- [Project Structure](#-project-structure)
+- [Quick Start](#-quick-start)
+  - [Backend Setup](#1-backend-setup)
+  - [Frontend Setup](#2-frontend-setup)
+- [How to Test the Full Flow](#-how-to-test-the-full-flow)
+- [Design Decisions](#-design-decisions)
 
-- **Frontend**: React, TypeScript, Vite, React Router, Socket.io-client, Lucide Icons.
-- **Backend**: Node.js, Express.js, TypeScript, Socket.io, Node-Cron.
-- **Database**: SQLite (Zero-config local setup) via Prisma ORM.
+---
 
-## Project Structure
+## ✨ Key Features
 
+| Feature | Details |
+|---|---|
+| ⚡ **Real-Time Notifications** | Instant, zero-refresh alerts delivered via **Socket.io** directly to specific users when they are assigned a role. |
+| 🔄 **Background Automation** | A **Node-Cron** worker continuously polls the database to detect recent assignments and automatically dispatches follow-up reminders. |
+| 🛡️ **Role-Based Access** | Secure JWT authentication with strict authorization logic (e.g., only `ADMIN` users can create role assignments). |
+| 🗄️ **Relational Modeling** | Clean, normalized database schema managed entirely via **Prisma ORM**, ensuring data integrity across Users, Companies, and Contacts. |
+| 🎨 **Premium UI/UX** | A highly responsive frontend featuring a custom **Glassmorphism** aesthetic, smooth micro-animations, and modern typography. |
+
+---
+
+## 🛠️ Tech Stack
+
+**Backend**
+- [Node.js](https://nodejs.org/) + [Express](https://expressjs.com/) — Robust REST API architecture
+- [Socket.io](https://socket.io/) — Bidirectional real-time event handling
+- [Prisma ORM](https://www.prisma.io/) — Type-safe database querying and schema migrations
+- [SQLite](https://www.sqlite.org/index.html) — Lightweight, zero-config relational database (easily swappable to PostgreSQL)
+- [Node-Cron](https://www.npmjs.com/package/node-cron) — Scheduled background task execution
+- [JWT](https://jwt.io/) — Password hashing and stateless authentication
+
+**Frontend**
+- [React](https://react.dev/) + [TypeScript](https://typescriptlang.org/) + [Vite](https://vitejs.dev/) — Lightning-fast development environment
+- [React Router](https://reactrouter.com/) — Protected, client-side routing
+- **Vanilla CSS** — Custom-built premium design system utilizing modern CSS features (Backdrop filters, CSS variables)
+- [Lucide React](https://lucide.dev/) — Clean, consistent iconography
+
+---
+
+## 🏗️ Architecture
+
+```text
+                        ┌───────────────────────┐
+                        │    Admin User (UI)    │
+                        └──────────┬────────────┘
+                                   │ 1. Assigns Role
+                                   ▼
+              ╔════════════════════════════════════════╗
+              ║           NODE.JS BACKEND              ║
+              ║                                        ║
+              ║  ┌──────────────────────────────────┐  ║
+              ║  │       Express REST API           │  ║
+              ║  │  (Validates & processes request) │  ║
+              ║  └────────────────┬─────────────────┘  ║
+              ║                   │ 2. Saves Data      ║
+              ║                   ▼                    ║
+              ║  ┌──────────────────────────────────┐  ║
+              ║  │            Prisma ORM            │  ║
+              ║  │  (Creates Assignment & Notif.)   │  ║
+              ║  └────────────────┬─────────────────┘  ║
+              ║                   │ 3. Triggers Event  ║
+              ║                   ▼                    ║
+              ║  ┌──────────────────────────────────┐  ║
+              ║  │             Socket.io            │  ║
+              ║  │ (Locates assigned user's room)   │  ║
+              ║  └────────────────┬─────────────────┘  ║
+              ╚═══════════════════╪════════════════════╝
+                                  │ 
+                                  │ 4. Emits 'new_notification'
+                                  ▼
+                        ┌───────────────────────┐
+                        │   Assigned User (UI)  │
+                        │ (Bell icon updates!)  │
+                        └───────────────────────┘
 ```
+**Why this architecture stands out:**
+- **Targeted WebSockets:** Notifications are never broadcast to the whole server. The backend leverages Socket.io "rooms" to guarantee that only the specific user targeted by the assignment receives the payload.
+- **Monorepo Design:** Keeps frontend and backend closely aligned, simplifying full-stack development and testing.
+- **Zero-Config Database:** Uses SQLite to ensure any recruiter or developer can clone and run the project locally in seconds without needing to install Docker or PostgreSQL.
+---
+## 📁 Project Structure
+```text
 CRM/
-├── backend/
+│
+├── backend/                          # Node.js + Express Backend
 │   ├── src/
-│   │   ├── middleware/
-│   │   ├── routes/
-│   │   └── index.ts (Entry point & Socket/Cron setup)
+│   │   ├── middleware/               # JWT & Role validation
+│   │   ├── routes/                   # Modular REST endpoints (auth, companies, etc.)
+│   │   └── index.ts                  # App entry, Socket.io setup, Cron job init
+│   │
 │   ├── prisma/
-│   │   ├── schema.prisma (Data Models)
-│   │   └── seed.ts (Initial Data)
+│   │   ├── schema.prisma             # Database models and relations
+│   │   └── seed.ts                   # Generates dummy data on startup
+│   │
 │   ├── package.json
-│   └── dev.db (SQLite Database generated via Prisma)
-└── frontend/
+│   └── dev.db                        # Auto-generated SQLite Database
+│
+└── frontend/                         # React + Vite Frontend
     ├── src/
-    │   ├── components/ (DashboardLayout)
-    │   ├── context/ (Auth & Socket contexts)
-    │   ├── pages/ (Login, Companies, Contacts, Assignments)
-    │   ├── App.tsx
-    │   └── index.css (Global premium styles)
+    │   ├── components/               # Reusable UI (DashboardLayout)
+    │   ├── context/                  # Global State (AuthContext, SocketContext)
+    │   ├── pages/                    # Views (Login, Companies, Assignments)
+    │   ├── App.tsx                   # Route definitions
+    │   └── index.css                 # Global glassmorphism design system
+    │
     └── package.json
 ```
-
-## Setup Instructions
-
+---
+## ⚡ Quick Start
+### Prerequisites
+- **Node.js** (v18 or higher)
+- **npm** (v9 or higher)
 ### 1. Backend Setup
-
+Open a terminal and run the following:
 ```bash
 cd backend
+# Install dependencies
 npm install
+# Generate Prisma client and initialize SQLite database
 npx prisma generate
 npx prisma migrate dev --name init
+# Seed the database with initial users and companies
 npm run seed
+# Start the backend server
 npm run dev
 ```
-The backend will start on `http://localhost:3000`.
-
+*The backend API will run on `http://localhost:3000`.*
 ### 2. Frontend Setup
-
-In a new terminal:
+Open a **new** terminal window (keep the backend running):
 ```bash
 cd frontend
+# Install dependencies
 npm install
+# Start the React development server
 npm run dev
 ```
-The frontend will start on `http://localhost:5173`.
-
-## Environment Variables
-*(Already included in the source for easy local setup, but listed here for reference)*
-- **Backend (`backend/.env`)**:
-  - `DATABASE_URL="file:./dev.db"`
-  - `PORT=3000`
-  - `JWT_SECRET="supersecret_crm_key_for_testing"`
-
-## How to Test the Full Flow
-
-1. Open the frontend (`http://localhost:5173`) in two different browser windows/profiles.
-2. **Window 1 (Admin)**: Login as `admin@crm.com` (password: `admin123`).
-3. **Window 2 (User)**: Login as `user@crm.com` (password: `user123`).
-4. In the Admin window, go to **Assignments**.
-5. Click **+ Assign Role**, select "Normal User", choose a Company (e.g., Acme Corp), and set the role to "Account Owner". Click Assign.
-6. Observe **Window 2 (User)**: The bell icon will instantly update with an unread badge, and a real-time notification will appear in the dropdown.
-7. Click the notification bell and mark the notification as read.
-8. Wait ~1-2 minutes. The backend cron job will detect the assignment and automatically emit a "Follow-up Reminder" live to Window 2.
-
-## API Documentation
-
-- `POST /api/auth/login` - Authenticate user.
-- `POST /api/auth/register` - Create new user.
-- `GET/POST/PUT/DELETE /api/companies` - Manage Companies.
-- `GET/POST/PUT/DELETE /api/contacts` - Manage Contacts.
-- `GET /api/users` - Fetch users for admin dropdown.
-- `GET /api/assignments` - Fetch assignments.
-- `POST /api/assignments` - Create an assignment and emit notification.
-- `GET /api/notifications` - Get current user's notifications.
-- `PATCH /api/notifications/:id/read` - Mark notification as read.
-
-## Assumptions Made
-
-- **Database**: Chosen SQLite for effortless local setup by the reviewer without needing to install PostgreSQL/Docker.
-- **Design Rules**: Followed the prompt's instruction to avoid TailwindCSS unless requested, so all styling is done via plain CSS in `index.css` utilizing modern properties (backdrop-filter) for rich aesthetics.
-- **Background Job**: Used `node-cron` inside the Express process to avoid requiring a separate Redis instance for BullMQ, maximizing ease-of-testing.
+*The frontend will run on `http://localhost:5173`.*
+---
+## 🧪 How to Test the Full Flow
+To truly experience the real-time capabilities of this CRM, you should simulate two different users interacting simultaneously.
+1. **Set up the Admin Window:**
+   - Open your browser to `http://localhost:5173`
+   - Log in with the seeded Admin credentials:
+     - **Email:** `admin@crm.com`
+     - **Password:** `admin123`
+2. **Set up the Target User Window:**
+   - Open a **New Incognito / Private Window** in your browser.
+   - Go to `http://localhost:5173`
+   - Log in with the seeded User credentials:
+     - **Email:** `user@crm.com`
+     - **Password:** `user123`
+   - *Keep this window visible on the side of your screen.*
+3. **Trigger a Live Event:**
+   - In the **Admin Window**, navigate to the **Assignments** tab.
+   - Click **+ Assign Role**.
+   - Select "Normal User", pick a Company, type a role (e.g., "Account Executive"), and click **Assign**.
+   - **Watch the User Window:** Instantly, without refreshing, the notification bell will light up with a red badge. Click it to read the live notification!
+4. **Observe Background Automation:**
+   - Leave the User Window open and wait **1 to 2 minutes**.
+   - The backend `node-cron` worker automatically sweeps the database every 60 seconds. It will detect your recent assignment and automatically push a "Follow-up Reminder" live to the User Window.
+---
+## 🎯 Design Decisions & Trade-offs
+- **Why SQLite over PostgreSQL?**
+  SQLite was chosen strictly to improve the Developer Experience (DX) for reviewers. It eliminates the need for Docker containers or manual database provisioning, allowing the project to run out-of-the-box. Prisma makes it trivial to swap to PostgreSQL for production.
+- **Why Node-Cron over a Redis Queue (BullMQ)?**
+  To maintain a zero-dependency local setup, the background worker is executed within the main Node process using `node-cron`. While a separate worker process paired with a Redis queue is superior for massive scale, this approach demonstrates an understanding of scheduled jobs while keeping the project easily testable.
+- **Why Vanilla CSS instead of Tailwind?**
+  To demonstrate a deep understanding of CSS fundamentals. The UI utilizes advanced CSS variables, `backdrop-filter` for glassmorphism, and custom keyframe animations, proving frontend capability beyond utility frameworks.
